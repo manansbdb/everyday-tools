@@ -1,12 +1,11 @@
-# Free support links — no paid GitHub features required.
+# Support this work (optional — never paywalled)
 #
-# GitHub Sponsors: activate once (free) at https://github.com/sponsors
-# Onboarding may ask Matheus for tax/payout details. Until Sponsors is
-# live on this account, do NOT uncomment `github:` (it would 404).
+# GitHub Sponsors is live for manansbdb (2026-09).
+# BTC and demo links remain available without an account.
 #
-# No income is promised. Support is optional and never gated behind paywalls.
+# No income is promised. Support is optional.
 
-# github: [manansbdb]
+github: [manansbdb]
 custom:
   - "https://manansbdb.github.io/everyday-tools/"
   - "https://github.com/manansbdb#support--apoio"
