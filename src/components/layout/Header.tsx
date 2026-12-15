@@ -11,26 +11,36 @@ export function Header({ onHome }: Props) {
   return (
     <header className="site-header">
       <div className="container site-header-inner">
-        <button type="button" className="brand" onClick={onHome} aria-label={t.home}>
-          <span className="brand-mark">ET</span>
+        <button type="button" className="brand" onClick={onHome}>
+          <span className="brand-mark" aria-hidden="true">
+            ET
+          </span>
           <span className="brand-text">
             <strong>{t.appName}</strong>
             <span>{t.privacyBadge}</span>
           </span>
         </button>
         <div className="header-actions">
-          <div className="lang-switch" role="group" aria-label={t.language}>
-            {(['en', 'pt'] as Locale[]).map((code) => (
-              <button
-                key={code}
-                type="button"
-                className={locale === code ? 'active' : ''}
-                onClick={() => setLocale(code)}
-              >
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
+          <fieldset className="lang-switch">
+            <legend className="visually-hidden">{t.language}</legend>
+            {(['en', 'pt'] as Locale[]).map((code) => {
+              const id = `locale-${code}`
+              return (
+                <span key={code} className="lang-option">
+                  <input
+                    id={id}
+                    className="clip-control"
+                    type="radio"
+                    name="locale"
+                    value={code}
+                    checked={locale === code}
+                    onChange={() => setLocale(code)}
+                  />
+                  <label htmlFor={id}>{code.toUpperCase()}</label>
+                </span>
+              )
+            })}
+          </fieldset>
         </div>
       </div>
     </header>

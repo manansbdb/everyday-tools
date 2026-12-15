@@ -1,22 +1,30 @@
-import { useState } from 'react'
-import { Alert } from '../components/common/Alert'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, BusyProgress } from '../components/common/Alert'
 import { useI18n } from '../i18n/useI18n'
 import { downloadBlob } from '../utils/format'
 import { generateQrDataUrl, generateQrSvg } from './qr'
 
 export function QrTool() {
   const { t } = useI18n()
+  const errorRef = useRef<HTMLDivElement>(null)
+  const busyRef = useRef(false)
   const [text, setText] = useState('https://example.com')
   const [pngUrl, setPngUrl] = useState<string | null>(null)
   const [svg, setSvg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  useEffect(() => {
+    if (error) errorRef.current?.focus()
+  }, [error])
+
   const generate = async () => {
+    if (busyRef.current) return
     if (!text.trim()) {
       setError(t.errorEmpty)
       return
     }
+    busyRef.current = true
     setBusy(true)
     setError(null)
     try {
@@ -29,6 +37,7 @@ export function QrTool() {
     } catch {
       setError(t.errorGeneric)
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }
@@ -47,48 +56,59 @@ export function QrTool() {
   }
 
   return (
-    <div>
+    <form
+      action="#"
+      method="post"
+      aria-labelledby="content"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void generate()
+      }}
+    >
       <div className="howto">
         <p>{t.tools.qr.howto}</p>
         <p className="muted">{t.tools.qr.example}</p>
       </div>
 
       <div className="field">
-        <label htmlFor="qrtext">Text / URL</label>
-        <textarea id="qrtext" value={text} onChange={(e) => setText(e.target.value)} />
+        <label htmlFor="qrtext">{t.textOrUrl}</label>
+        <textarea
+          id="qrtext"
+          name="qrtext"
+          value={text}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={(e) => setText(e.target.value)}
+        />
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn" disabled={busy} onClick={generate}>
+        <button type="submit" className="btn" aria-disabled={busy}>
           {busy ? t.processing : t.generate}
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!pngUrl}
-          onClick={downloadPng}
-        >
+        {busy ? <BusyProgress label={t.processing} /> : null}
+        <button type="button" className="btn btn-secondary" disabled={!pngUrl} onClick={downloadPng}>
           {t.downloadPng}
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!svg}
-          onClick={downloadSvg}
-        >
+        <button type="button" className="btn btn-secondary" disabled={!svg} onClick={downloadSvg}>
           {t.downloadSvg}
         </button>
       </div>
 
-      {error ? <Alert type="error">{error}</Alert> : null}
+      {error ? (
+        <Alert ref={errorRef} type="error">
+          {error}
+        </Alert>
+      ) : null}
 
       {pngUrl ? (
-        <div className="qr-preview" style={{ marginTop: '1rem' }}>
-          <img src={pngUrl} alt="QR code preview" />
+        <div className="qr-preview stack-top">
+          <img src={pngUrl} alt={t.qrAlt} width={240} height={240} />
         </div>
       ) : (
         <p className="muted">{t.noResultsYet}</p>
       )}
-    </div>
+    </form>
   )
 }

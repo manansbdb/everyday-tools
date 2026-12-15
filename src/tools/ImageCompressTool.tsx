@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import imageCompression from 'browser-image-compression'
+import { useEffect, useId, useRef, useState } from 'react'
 import { FileDropzone } from '../components/common/FileDropzone'
-import { Alert } from '../components/common/Alert'
+import { Alert, BusyProgress } from '../components/common/Alert'
 import { useI18n } from '../i18n/useI18n'
 import { ACCEPTED_IMAGE_TYPES, LIMITS } from '../utils/limits'
 import { downloadBlob, formatBytes, stemAndExt } from '../utils/format'
+import { yieldToMain } from '../utils/yield'
 
 interface ResultRow {
   name: string
@@ -14,8 +14,19 @@ interface ResultRow {
   outName: string
 }
 
+interface CompressOptions {
+  maxSizeMB: number
+  initialQuality: number
+  useWebWorker: boolean
+  fileType: string
+  maxWidthOrHeight?: number
+}
+
 export function ImageCompressTool() {
   const { t } = useI18n()
+  const captionId = useId()
+  const errorRef = useRef<HTMLDivElement>(null)
+  const busyRef = useRef(false)
   const [files, setFiles] = useState<File[]>([])
   const [quality, setQuality] = useState(0.7)
   const [maxWidth, setMaxWidth] = useState('')
@@ -23,6 +34,10 @@ export function ImageCompressTool() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [results, setResults] = useState<ResultRow[]>([])
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus()
+  }, [error])
 
   const onFiles = (incoming: File[]) => {
     setError(null)
@@ -42,16 +57,21 @@ export function ImageCompressTool() {
   }
 
   const process = async () => {
+    if (busyRef.current) return
     if (files.length === 0) {
       setError(t.errorEmpty)
       return
     }
+    busyRef.current = true
     setBusy(true)
     setError(null)
     const rows: ResultRow[] = []
     try {
-      for (const file of files) {
-        const options: Parameters<typeof imageCompression>[1] = {
+      const imageCompression = (await import('browser-image-compression')).default
+      for (let i = 0; i < files.length; i += 1) {
+        if (i > 0) await yieldToMain()
+        const file = files[i]
+        const options: CompressOptions = {
           maxSizeMB: Math.max(0.1, (file.size / (1024 * 1024)) * quality),
           initialQuality: quality,
           useWebWorker: true,
@@ -60,7 +80,6 @@ export function ImageCompressTool() {
         const w = Number(maxWidth)
         const h = Number(maxHeight)
         if (Number.isFinite(w) && w > 0) options.maxWidthOrHeight = w
-        // library uses single maxWidthOrHeight; prefer the smaller constraint if both set
         if (Number.isFinite(h) && h > 0) {
           options.maxWidthOrHeight = options.maxWidthOrHeight
             ? Math.min(options.maxWidthOrHeight, h)
@@ -82,12 +101,21 @@ export function ImageCompressTool() {
     } catch {
       setError(t.errorGeneric)
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }
 
   return (
-    <div>
+    <form
+      action="#"
+      method="post"
+      aria-labelledby="content"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void process()
+      }}
+    >
       <div className="howto">
         <p>{t.tools.imageCompress.howto}</p>
         <p className="muted">{t.tools.imageCompress.example}</p>
@@ -103,7 +131,7 @@ export function ImageCompressTool() {
       />
 
       {files.length > 0 ? (
-        <ul className="file-list">
+        <ul className="file-list" role="list">
           {files.map((f) => (
             <li key={`${f.name}-${f.size}-${f.lastModified}`}>
               <span>
@@ -115,24 +143,27 @@ export function ImageCompressTool() {
                 onClick={() => setFiles((prev) => prev.filter((x) => x !== f))}
               >
                 {t.remove}
+                <span className="visually-hidden"> {f.name}</span>
               </button>
             </li>
           ))}
         </ul>
       ) : null}
 
-      <div className="grid-2" style={{ marginTop: '1rem' }}>
+      <div className="grid-2 stack-top">
         <div className="field">
           <label htmlFor="quality">
             {t.quality}: {quality.toFixed(2)}
           </label>
           <input
             id="quality"
+            name="quality"
             type="range"
             min={0.1}
             max={1}
             step={0.05}
             value={quality}
+            aria-valuetext={quality.toFixed(2)}
             onChange={(e) => setQuality(Number(e.target.value))}
           />
         </div>
@@ -142,8 +173,10 @@ export function ImageCompressTool() {
           </label>
           <input
             id="maxW"
+            name="maxWidth"
             type="number"
             min={1}
+            inputMode="numeric"
             placeholder="1920"
             value={maxWidth}
             onChange={(e) => setMaxWidth(e.target.value)}
@@ -155,8 +188,10 @@ export function ImageCompressTool() {
           </label>
           <input
             id="maxH"
+            name="maxHeight"
             type="number"
             min={1}
+            inputMode="numeric"
             placeholder="1080"
             value={maxHeight}
             onChange={(e) => setMaxHeight(e.target.value)}
@@ -165,9 +200,10 @@ export function ImageCompressTool() {
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn" disabled={busy || files.length === 0} onClick={process}>
+        <button type="submit" className="btn" aria-disabled={busy}>
           {busy ? t.processing : t.process}
         </button>
+        {busy ? <BusyProgress label={t.processing} /> : null}
         <button
           type="button"
           className="btn btn-secondary"
@@ -181,18 +217,24 @@ export function ImageCompressTool() {
         </button>
       </div>
 
-      {error ? <Alert type="error">{error}</Alert> : null}
+      {error ? (
+        <Alert ref={errorRef} type="error">
+          {error}
+        </Alert>
+      ) : null}
 
       {results.length > 0 ? (
-        <div className="panel" style={{ marginTop: '1rem' }}>
-          <h3>{t.result}</h3>
+        <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby={captionId}>
           <table className="results-table">
+            <caption id={captionId}>{t.result}</caption>
             <thead>
               <tr>
-                <th>{t.original}</th>
-                <th>{t.result}</th>
-                <th>{t.savings}</th>
-                <th />
+                <th scope="col">{t.original}</th>
+                <th scope="col">{t.result}</th>
+                <th scope="col">{t.savings}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t.download}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -221,6 +263,7 @@ export function ImageCompressTool() {
                         onClick={() => downloadBlob(r.blob, r.outName)}
                       >
                         {t.download}
+                        <span className="visually-hidden"> {r.outName}</span>
                       </button>
                     </td>
                   </tr>
@@ -230,8 +273,8 @@ export function ImageCompressTool() {
           </table>
         </div>
       ) : (
-        <p className="muted">{t.noResultsYet}</p>
+        <p className="muted stack-top">{t.noResultsYet}</p>
       )}
-    </div>
+    </form>
   )
 }

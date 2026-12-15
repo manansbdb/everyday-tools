@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { FileDropzone } from '../components/common/FileDropzone'
-import { Alert } from '../components/common/Alert'
+import { Alert, BusyProgress } from '../components/common/Alert'
 import { useI18n } from '../i18n/useI18n'
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -9,6 +9,7 @@ import {
   type ConvertOutputFormat,
 } from '../utils/limits'
 import { downloadBlob, formatBytes, stemAndExt } from '../utils/format'
+import { yieldToMain } from '../utils/yield'
 
 interface ResultRow {
   name: string
@@ -46,12 +47,19 @@ async function convertImage(file: File, mime: ConvertOutputFormat, quality: numb
 
 export function ImageConvertTool() {
   const { t } = useI18n()
+  const captionId = useId()
+  const errorRef = useRef<HTMLDivElement>(null)
+  const busyRef = useRef(false)
   const [files, setFiles] = useState<File[]>([])
   const [format, setFormat] = useState<ConvertOutputFormat>('image/webp')
   const [quality, setQuality] = useState(0.9)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [results, setResults] = useState<ResultRow[]>([])
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus()
+  }, [error])
 
   const onFiles = (incoming: File[]) => {
     setError(null)
@@ -74,15 +82,19 @@ export function ImageConvertTool() {
   }
 
   const process = async () => {
+    if (busyRef.current) return
     if (files.length === 0) {
       setError(t.errorEmpty)
       return
     }
+    busyRef.current = true
     setBusy(true)
     setError(null)
     const rows: ResultRow[] = []
     try {
-      for (const file of files) {
+      for (let i = 0; i < files.length; i += 1) {
+        if (i > 0) await yieldToMain()
+        const file = files[i]
         const blob = await convertImage(file, format, quality)
         const { stem } = stemAndExt(file.name)
         const outName = `${stem}-converted${extFor(format)}`
@@ -98,12 +110,21 @@ export function ImageConvertTool() {
     } catch {
       setError(t.errorGeneric)
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }
 
   return (
-    <div>
+    <form
+      action="#"
+      method="post"
+      aria-labelledby="content"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void process()
+      }}
+    >
       <div className="howto">
         <p>{t.tools.imageConvert.howto}</p>
         <p className="muted">{t.tools.imageConvert.example}</p>
@@ -115,7 +136,7 @@ export function ImageConvertTool() {
       <FileDropzone accept="image/*" onFiles={onFiles} hint={t.imageLimit} />
 
       {files.length > 0 ? (
-        <ul className="file-list">
+        <ul className="file-list" role="list">
           {files.map((f) => (
             <li key={`${f.name}-${f.size}-${f.lastModified}`}>
               <span>
@@ -127,17 +148,19 @@ export function ImageConvertTool() {
                 onClick={() => setFiles((prev) => prev.filter((x) => x !== f))}
               >
                 {t.remove}
+                <span className="visually-hidden"> {f.name}</span>
               </button>
             </li>
           ))}
         </ul>
       ) : null}
 
-      <div className="grid-2" style={{ marginTop: '1rem' }}>
+      <div className="grid-2 stack-top">
         <div className="field">
           <label htmlFor="fmt">{t.outputFormat}</label>
           <select
             id="fmt"
+            name="format"
             value={format}
             onChange={(e) => setFormat(e.target.value as ConvertOutputFormat)}
           >
@@ -154,11 +177,13 @@ export function ImageConvertTool() {
           </label>
           <input
             id="cq"
+            name="quality"
             type="range"
             min={0.1}
             max={1}
             step={0.05}
             value={quality}
+            aria-valuetext={quality.toFixed(2)}
             onChange={(e) => setQuality(Number(e.target.value))}
             disabled={format === 'image/png'}
           />
@@ -166,9 +191,10 @@ export function ImageConvertTool() {
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn" disabled={busy || files.length === 0} onClick={process}>
+        <button type="submit" className="btn" aria-disabled={busy}>
           {busy ? t.processing : t.process}
         </button>
+        {busy ? <BusyProgress label={t.processing} /> : null}
         <button
           type="button"
           className="btn btn-secondary"
@@ -182,16 +208,23 @@ export function ImageConvertTool() {
         </button>
       </div>
 
-      {error ? <Alert type="error">{error}</Alert> : null}
+      {error ? (
+        <Alert ref={errorRef} type="error">
+          {error}
+        </Alert>
+      ) : null}
 
       {results.length > 0 ? (
-        <div className="panel" style={{ marginTop: '1rem' }}>
+        <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby={captionId}>
           <table className="results-table">
+            <caption id={captionId}>{t.result}</caption>
             <thead>
               <tr>
-                <th>{t.original}</th>
-                <th>{t.result}</th>
-                <th />
+                <th scope="col">{t.original}</th>
+                <th scope="col">{t.result}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t.download}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -214,6 +247,7 @@ export function ImageConvertTool() {
                       onClick={() => downloadBlob(r.blob, r.outName)}
                     >
                       {t.download}
+                      <span className="visually-hidden"> {r.outName}</span>
                     </button>
                   </td>
                 </tr>
@@ -222,8 +256,8 @@ export function ImageConvertTool() {
           </table>
         </div>
       ) : (
-        <p className="muted">{t.noResultsYet}</p>
+        <p className="muted stack-top">{t.noResultsYet}</p>
       )}
-    </div>
+    </form>
   )
 }
