@@ -7,8 +7,16 @@
     <meta name="description" content="Everyday Tools — free privacy-first browser utilities. Images, PDFs, QR codes, text and money calculators. All processing stays on your device." />
     <meta name="theme-color" content="#0f766e" />
     <title>Everyday Tools</title>
-    <script type="module" crossorigin src="./assets/index-BM-tYrKO.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-RnloTS2p.css">
+    <script>
+      try {
+        var saved = localStorage.getItem('everyday-tools-locale')
+        var nav = (navigator.language || 'en').toLowerCase()
+        var lang = saved === 'pt' || saved === 'en' ? saved : nav.indexOf('pt') === 0 ? 'pt' : 'en'
+        document.documentElement.lang = lang
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-oKnw1BOP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DSjVjoCV.css">
   </head>
   <body>
     <div id="root"></div>
