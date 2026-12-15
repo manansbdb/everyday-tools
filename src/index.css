@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  accent-color: var(--primary);
   --bg: #f4f7f6;
   --surface: #ffffff;
   --text: #0f172a;
@@ -40,6 +41,7 @@ body,
 
 body {
   min-width: 320px;
+  accent-color: var(--primary);
 }
 
 button,
@@ -126,19 +128,32 @@ a {
   border-radius: 999px;
   overflow: hidden;
   background: var(--bg);
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
 }
 
-.lang-switch button {
-  border: 0;
-  background: transparent;
+.lang-option {
+  position: relative;
+  display: inline-flex;
+}
+
+.lang-option label {
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
   padding: 0.35rem 0.75rem;
   cursor: pointer;
   color: var(--muted);
 }
 
-.lang-switch button.active {
+.lang-option:has(:checked) label {
   background: var(--primary);
   color: white;
+}
+
+.lang-option:focus-within label {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .hero {
@@ -217,22 +232,31 @@ a {
   border: 1px solid transparent;
   border-radius: 10px;
   padding: 0.55rem 1rem;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
   background: var(--primary);
   color: white;
   cursor: pointer;
   font-weight: 600;
-  transition: background 0.15s ease, transform 0.05s ease;
+  transition: background-color 0.15s ease;
 }
 
-.btn:hover:not(:disabled) {
+@media (prefers-reduced-motion: no-preference) {
+  .btn {
+    transition: background-color 0.15s ease, transform 0.05s ease;
+  }
+
+  .btn:active:not(:disabled):not([aria-disabled='true']) {
+    transform: translateY(1px);
+  }
+}
+
+.btn:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--primary-hover);
 }
 
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -297,14 +321,29 @@ a {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
+.dropzone {
+  position: relative;
+}
+
+.dropzone label {
+  display: block;
+  cursor: pointer;
+}
+
+.dropzone label p {
+  margin: 0.35rem 0 0;
+}
+
 .dropzone:hover,
-.dropzone.dragover {
+.dropzone.dragover,
+.dropzone:focus-within {
   border-color: var(--primary);
   background: var(--primary-soft);
 }
 
-.dropzone input {
-  display: none;
+.dropzone:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
 }
 
 .field {
@@ -326,6 +365,15 @@ a {
   border-radius: 10px;
   padding: 0.6rem 0.75rem;
   background: white;
+  font-size: max(1rem, 1em);
+  min-block-size: 2.75rem;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .field textarea {
@@ -389,6 +437,13 @@ a {
   gap: 0.75rem;
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--border);
+  min-inline-size: 0;
+}
+
+.file-list li > span:first-child,
+.results-table td {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .stats {
@@ -415,23 +470,40 @@ a {
 
 .tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.4rem;
   margin-bottom: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 0.5rem;
 }
 
 .tabs button {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
   border: 1px solid var(--border);
   background: white;
   border-radius: 999px;
   padding: 0.4rem 0.9rem;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
   cursor: pointer;
+  color: var(--text);
 }
 
-.tabs button.active {
+.tabs button[aria-selected='true'] {
   background: var(--primary);
   border-color: var(--primary);
   color: white;
+}
+
+.tabs button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.7rem;
+  inset-block-end: 0.2rem;
+  border-block-end: 3px solid currentColor;
 }
 
 .qr-preview {
@@ -477,6 +549,140 @@ a {
 
 .back-link {
   margin-bottom: 1rem;
+}
+
+.page-title {
+  margin-block-start: 0;
+}
+
+.stack-top {
+  margin-block-start: 1rem;
+}
+
+.visually-hidden:where(:not(:focus, :focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.clip-control {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset-block-start: 5.15rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  box-shadow: var(--shadow);
+  padding: 0.3rem 0.75rem;
+  line-height: 1.2;
+  width: auto;
+  height: auto;
+  margin: 0;
+  clip-path: none;
+  overflow: visible;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.option-set {
+  border: 0;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 1.5rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  margin-block-start: 1rem;
+}
+
+.table-wrapper:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.results-table caption {
+  caption-side: top;
+  text-align: start;
+  font-weight: 700;
+  margin-block-end: 0.5rem;
+}
+
+output.stat {
+  display: block;
+}
+
+.copy-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-tip {
+  opacity: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.copy-tip:not(:empty) {
+  opacity: 1;
+}
+
+.copy-control [data-failed] + .copy-tip {
+  color: var(--danger);
+}
+
+.busy-progress {
+  inline-size: 8rem;
+  block-size: 0.5rem;
+  align-self: center;
+}
+
+@media (pointer: coarse) {
+  .field input,
+  .field select,
+  .field textarea {
+    min-block-size: 3rem;
+  }
+
+  .btn,
+  .option,
+  .lang-option label {
+    min-block-size: 2.75rem;
+  }
 }
 
 @media (max-width: 700px) {

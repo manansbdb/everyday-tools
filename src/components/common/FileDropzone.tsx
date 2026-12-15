@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type DragEvent, type ChangeEvent } from 'react'
+import { useCallback, useId, useState, type DragEvent, type ChangeEvent } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 
 interface Props {
@@ -6,11 +6,13 @@ interface Props {
   multiple?: boolean
   onFiles: (files: File[]) => void
   hint?: string
+  inputRef?: (node: HTMLInputElement | null) => void
 }
 
-export function FileDropzone({ accept, multiple = true, onFiles, hint }: Props) {
+export function FileDropzone({ accept, multiple = true, onFiles, hint, inputRef }: Props) {
   const { t } = useI18n()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputId = useId()
+  const hintId = useId()
   const [dragover, setDragover] = useState(false)
 
   const handleFiles = useCallback(
@@ -41,20 +43,24 @@ export function FileDropzone({ accept, multiple = true, onFiles, hint }: Props) 
       }}
       onDragLeave={() => setDragover(false)}
       onDrop={onDrop}
-      onClick={() => inputRef.current?.click()}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click()
-      }}
     >
-      <strong>{t.dropHere}</strong>
-      {hint ? <p className="muted">{hint}</p> : null}
+      <label htmlFor={inputId}>
+        <strong>{t.dropHere}</strong>
+        {hint ? (
+          <p id={hintId} className="muted">
+            {hint}
+          </p>
+        ) : null}
+      </label>
       <input
         ref={inputRef}
+        id={inputId}
+        className="clip-control"
         type="file"
+        name="files"
         accept={accept}
         multiple={multiple}
+        aria-describedby={hint ? hintId : undefined}
         onChange={onChange}
       />
     </div>

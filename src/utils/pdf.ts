@@ -1,4 +1,11 @@
-import { PDFDocument } from 'pdf-lib'
+import { yieldToMain } from './yield'
+
+let pdfLibPromise: Promise<typeof import('pdf-lib')> | undefined
+
+function loadPdfLib() {
+  pdfLibPromise ??= import('pdf-lib')
+  return pdfLibPromise
+}
 
 /** Parse ranges like "1-3,5,8-9" (1-based, inclusive) into 0-based page indexes. */
 export function parsePageRanges(input: string, pageCount: number): number[] {
@@ -25,9 +32,11 @@ export function parsePageRanges(input: string, pageCount: number): number[] {
 }
 
 export async function mergePdfs(files: ArrayBuffer[]): Promise<Uint8Array> {
+  const { PDFDocument } = await loadPdfLib()
   const out = await PDFDocument.create()
-  for (const data of files) {
-    const doc = await PDFDocument.load(data, { ignoreEncryption: true })
+  for (let i = 0; i < files.length; i += 1) {
+    if (i > 0) await yieldToMain()
+    const doc = await PDFDocument.load(files[i], { ignoreEncryption: true })
     const pages = await out.copyPages(doc, doc.getPageIndices())
     pages.forEach((p) => out.addPage(p))
   }
@@ -38,6 +47,7 @@ export async function extractPages(
   data: ArrayBuffer,
   pageIndexes: number[],
 ): Promise<Uint8Array> {
+  const { PDFDocument } = await loadPdfLib()
   const src = await PDFDocument.load(data, { ignoreEncryption: true })
   const out = await PDFDocument.create()
   const pages = await out.copyPages(src, pageIndexes)
@@ -53,6 +63,7 @@ export async function reorderPdf(
 }
 
 export async function getPageCount(data: ArrayBuffer): Promise<number> {
+  const { PDFDocument } = await loadPdfLib()
   const doc = await PDFDocument.load(data, { ignoreEncryption: true })
   return doc.getPageCount()
 }

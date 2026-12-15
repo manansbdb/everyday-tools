@@ -117,6 +117,20 @@ const en = {
   remove: 'Remove',
   addFiles: 'Add files',
   noResultsYet: 'Results will appear here.',
+  skipToContent: 'Skip to content',
+  copyFailed: 'Copy failed',
+  inputLabel: 'Input',
+  textOrUrl: 'Text / URL',
+  qrAlt: 'QR code',
+  pageCount: '{n} pages',
+  pageN: 'Page {n}',
+  errorInvalidNumbers: 'Enter a valid number.',
+  errorPricePercent: 'Use a price of 0 or more and a discount between 0 and 100.',
+  errorTotalQuantity: 'Use a total of 0 or more and a quantity greater than 0.',
+  errorBillSplit: 'Use a total of 0 or more, at least 1 person, and a tip of 0 or more.',
+  errorEmptyRanges: 'Enter page ranges, for example 1-3,5.',
+  errorInvalidRange: 'That page range is not valid. Use numbers such as 1-3,5.',
+  errorOutOfBounds: 'That range goes past the number of pages in the PDF.',
 } as const
 
 type DeepStringify<T> = {
@@ -243,6 +257,20 @@ const pt: TranslationKey = {
   remove: 'Remover',
   addFiles: 'Adicionar arquivos',
   noResultsYet: 'Os resultados aparecerão aqui.',
+  skipToContent: 'Pular para o conteúdo',
+  copyFailed: 'Falha ao copiar',
+  inputLabel: 'Entrada',
+  textOrUrl: 'Texto / URL',
+  qrAlt: 'Código QR',
+  pageCount: '{n} páginas',
+  pageN: 'Página {n}',
+  errorInvalidNumbers: 'Informe um número válido.',
+  errorPricePercent: 'Use um preço de 0 ou mais e um desconto entre 0 e 100.',
+  errorTotalQuantity: 'Use um total de 0 ou mais e uma quantidade maior que 0.',
+  errorBillSplit: 'Use um total de 0 ou mais, pelo menos 1 pessoa e gorjeta de 0 ou mais.',
+  errorEmptyRanges: 'Informe intervalos de páginas, por exemplo 1-3,5.',
+  errorInvalidRange: 'Esse intervalo de páginas não é válido. Use números como 1-3,5.',
+  errorOutOfBounds: 'Esse intervalo passa do número de páginas do PDF.',
 }
 
 export const translations: Record<Locale, TranslationKey> = {
