@@ -21,7 +21,7 @@ Utilitários gratuitos no navegador, com foco em privacidade. **Todo o processam
 
 ## Instalar e rodar
 
-Node.js 20+ recomendado.
+Node.js 22.12+ recomendado.
 
 ```bash
 npm install

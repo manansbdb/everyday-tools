@@ -28,10 +28,15 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
-    "jsdom": "^25.0.1",
+    "jsdom": "^29.1.1",
     "oxlint": "^1.81.0",
     "typescript": "~5.8.3",
-    "vite": "^8.3.0",
-    "vitest": "^2.1.9"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "parse5": "^8.1.1",
+    "source-map-js": "^1.2.2",
+    "ws": "^8.23.4"
   }
 }

@@ -71,7 +71,7 @@ flowchart LR
 
 ### Requirements / Requisitos
 
-- Node.js **20+** (recommended)
+- Node.js **22.12+** (recommended)
 - `npm` (or compatible)
 
 ### 1) Clone
