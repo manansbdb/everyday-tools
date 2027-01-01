@@ -1,0 +1,58 @@
+name: docs-check
+
+on:
+  push:
+    paths:
+      - "**/*.md"
+      - ".github/workflows/docs-check.yml"
+      - ".github/docs-check/**"
+      - ".markdownlint.jsonc"
+  pull_request:
+    paths:
+      - "**/*.md"
+      - ".github/workflows/docs-check.yml"
+      - ".github/docs-check/**"
+      - ".markdownlint.jsonc"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-check:
+    name: docs-check (links, markdown, mermaid)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Link check (lychee)
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --verbose --no-progress './**/*.md'
+          fail: true
+          failIfEmpty: false
+          token: ${{ github.token }}
+
+      - name: Markdown lint (markdownlint-cli2)
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+        with:
+          config: .markdownlint.jsonc
+          globs: "**/*.md"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Validate mermaid diagrams (mermaid-cli)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mermaid" --no-audit --no-fund "@mermaid-js/mermaid-cli@12.2.0"
+          node .github/docs-check/check-mermaid.mjs . "$RUNNER_TEMP/mermaid/node_modules/.bin/mmdc"

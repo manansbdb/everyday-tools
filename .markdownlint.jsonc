@@ -1,0 +1,20 @@
+// Lenient docs-check config: existing READMEs use centered HTML, badges and long lines.
+// Style-only rules that current docs trip are disabled; syntax-breaking issues still fail.
+{
+  "default": true,
+  "MD009": false, // trailing spaces
+  "MD012": false, // multiple blank lines
+  "MD013": false, // line length
+  "MD022": false, // blanks around headings
+  "MD024": false, // duplicate headings (EN/PT sections repeat headings)
+  "MD029": false, // ordered list prefix
+  "MD031": false, // blanks around fences
+  "MD032": false, // blanks around lists
+  "MD033": false, // inline HTML (<p align="center">, badges)
+  "MD034": false, // bare URLs
+  "MD036": false, // emphasis as heading
+  "MD040": false, // fenced code language
+  "MD041": false, // first line heading (banner image first)
+  "MD058": false, // blanks around tables
+  "MD060": false  // table column style
+}
